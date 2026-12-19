@@ -1,0 +1,489 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>CourtVision | Basketball Predictor</title>
+<style>
+:root {
+  --bg:#101827;
+  --panel:#192538;
+  --panel2:#213149;
+  --text:#f2f5fa;
+  --muted:#9cacc1;
+  --blue:#58a6ff;
+  --green:#38d996;
+  --red:#ff737d;
+  --border:#34445a;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+header {
+  padding:24px 16px;
+  text-align:center;
+  background:#142237;
+  border-bottom:1px solid var(--border);
+}
+header h1 { margin:0; font-size:27px; letter-spacing:1px; }
+header p { color:var(--muted); margin:8px 0 0; font-size:13px; }
+main { max-width:850px; margin:auto; padding:18px 14px 40px; }
+.panel {
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:13px;
+  padding:17px;
+  margin-bottom:15px;
+}
+h2 { font-size:17px; margin:0 0 15px; }
+label {
+  display:block;
+  font-size:12px;
+  color:var(--muted);
+  margin-bottom:6px;
+}
+input,select,button {
+  font:inherit;
+  border-radius:8px;
+}
+input,select {
+  width:100%;
+  padding:12px;
+  background:var(--panel2);
+  color:var(--text);
+  border:1px solid var(--border);
+  outline:none;
+}
+input:focus,select:focus { border-color:var(--blue); }
+button {
+  padding:12px 15px;
+  border:0;
+  background:var(--blue);
+  color:#081523;
+  font-weight:bold;
+  cursor:pointer;
+}
+button.secondary {
+  background:var(--panel2);
+  color:var(--text);
+  border:1px solid var(--border);
+}
+button:disabled { opacity:.5; cursor:not-allowed; }
+.grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+.full { grid-column:1/-1; }
+.teams {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+.team {
+  background:var(--panel2);
+  padding:13px;
+  border-radius:10px;
+}
+.team input { font-size:23px; text-align:center; font-weight:bold; }
+.team label { text-align:center; }
+.actions { display:flex; gap:9px; flex-wrap:wrap; }
+.actions button { flex:1; min-width:125px; }
+.results {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+.metric {
+  padding:14px;
+  background:var(--panel2);
+  border-radius:10px;
+}
+.metric span { display:block; color:var(--muted); font-size:11px; }
+.metric strong { display:block; font-size:25px; margin-top:8px; }
+.hero {
+  background:#142d3a;
+  border:1px solid #28634f;
+  border-radius:12px;
+  padding:19px;
+  text-align:center;
+  margin-bottom:12px;
+}
+.hero small { color:var(--muted); }
+.hero strong { display:block; font-size:38px; margin:8px; }
+.positive { color:var(--green); }
+.negative { color:var(--red); }
+.neutral { color:var(--blue); }
+.note { color:var(--muted); font-size:11px; line-height:1.5; }
+.status { color:var(--muted); font-size:12px; margin-top:10px; }
+.hidden { display:none; }
+footer { text-align:center; color:var(--muted); font-size:11px; padding:10px; }
+@media(max-width:480px) {
+  .grid { grid-template-columns:1fr 1fr; }
+  .results { grid-template-columns:1fr 1fr; }
+  .metric strong { font-size:21px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏀 COURTVISION</h1>
+  <p>LIVE BASKETBALL OVER/UNDER PREDICTOR</p>
+</header>
+
+<main>
+<section class="panel">
+  <h2>Game selection</h2>
+  <div class="grid">
+    <div>
+      <label for="league">League</label>
+      <select id="league">
+        <option value="nba">NBA</option>
+        <option value="college">NCAA College Basketball</option>
+      </select>
+    </div>
+    <div>
+      <label for="mode">Score input</label>
+      <select id="mode">
+        <option value="manual">Manual entry</option>
+        <option value="automatic">Automatic live scores</option>
+      </select>
+    </div>
+    <div class="full" id="autoArea">
+      <label for="games">Available games</label>
+      <select id="games">
+        <option value="">Load games to begin</option>
+      </select>
+      <div class="actions" style="margin-top:9px">
+        <button id="loadGames">Load today's games</button>
+        <button class="secondary" id="refresh">Refresh scores</button>
+      </div>
+      <div class="status" id="apiStatus"></div>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Current game information</h2>
+  <div class="teams">
+    <div class="team">
+      <label for="homeName">HOME TEAM</label>
+      <input id="homeName" value="Home" maxlength="35">
+      <label for="homeScore" style="margin-top:12px">Current points</label>
+      <input id="homeScore" type="number" min="0" value="58">
+    </div>
+    <div class="team">
+      <label for="awayName">AWAY TEAM</label>
+      <input id="awayName" value="Away" maxlength="35">
+      <label for="awayScore" style="margin-top:12px">Current points</label>
+      <input id="awayScore" type="number" min="0" value="54">
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:15px">
+    <div>
+      <label for="period">Current period</label>
+      <select id="period"></select>
+    </div>
+    <div>
+      <label for="minutes">Minutes remaining</label>
+      <input id="minutes" type="number" min="0" max="20" value="8">
+    </div>
+    <div>
+      <label for="seconds">Seconds remaining</label>
+      <input id="seconds" type="number" min="0" max="59" value="0">
+    </div>
+    <div>
+      <label for="line">Over/under betting line</label>
+      <input id="line" type="number" min="0" step="0.5" value="224.5">
+    </div>
+    <div class="full">
+      <label for="recent">Points scored in the last 5 minutes by BOTH teams</label>
+      <input id="recent" type="number" min="0" placeholder="Optional, e.g. 24">
+      <p class="note">Enter the combined points scored during the last five minutes of game time. Leave blank if unavailable.</p>
+    </div>
+  </div>
+  <div class="actions" style="margin-top:15px">
+    <button id="calculate">Calculate projection</button>
+    <button class="secondary" id="reset">Reset example</button>
+  </div>
+</section>
+
+<section class="panel" id="results">
+  <h2>Prediction results</h2>
+  <div class="hero">
+    <small>PROJECTED FINAL COMBINED SCORE</small>
+    <strong id="projected">230</strong>
+    <div id="direction" class="positive">5.5 points ABOVE the line</div>
+  </div>
+  <div class="results">
+    <div class="metric">
+      <span>Projected home score</span>
+      <strong id="homeProjection">119</strong>
+    </div>
+    <div class="metric">
+      <span>Projected away score</span>
+      <strong id="awayProjection">111</strong>
+    </div>
+    <div class="metric">
+      <span>Current combined score</span>
+      <strong id="currentTotal">112</strong>
+    </div>
+    <div class="metric">
+      <span>Projected points remaining</span>
+      <strong id="remaining">118</strong>
+    </div>
+    <div class="metric">
+      <span>Current points per minute</span>
+      <strong id="pace">4.00</strong>
+    </div>
+    <div class="metric">
+      <span>Recent scoring pace</span>
+      <strong id="recentPace">N/A</strong>
+    </div>
+  </div>
+  <div class="metric" style="margin-top:12px">
+    <span>Projection method</span>
+    <strong id="method" style="font-size:15px">Live pace estimate</strong>
+    <p class="note" id="explanation"></p>
+  </div>
+  <p class="note">This is a mathematical projection using scoring pace, not a probability model. It does not account for all factors such as fouls, injuries, possession, or overtime.</p>
+</section>
+
+<footer>
+  COURTVISION • Basketball analytics • Estimates only
+</footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let gameList = [];
+let refreshTimer = null;
+
+function periodLength() {
+  return $("league").value === "nba" ? 12 : 20;
+}
+
+function setupPeriods() {
+  const college = $("league").value === "college";
+  $("period").innerHTML = college
+    ? '<option value="1">1st Half</option><option value="2">2nd Half</option><option value="3">Overtime</option>'
+    : '<option value="1">1st Quarter</option><option value="2">2nd Quarter</option><option value="3">3rd Quarter</option><option value="4">4th Quarter</option><option value="5">Overtime</option>';
+  $("minutes").max = college ? 20 : 12;
+  $("minutes").value = college ? 10 : 8;
+}
+
+function elapsedGameMinutes() {
+  const period = Number($("period").value);
+  const length = period === 5 || (period === 3 && $("league").value === "college")
+    ? 5 : periodLength();
+  const remaining = Math.min(length,
+    Math.max(0, Number($("minutes").value) || 0) +
+    Math.min(59, Math.max(0, Number($("seconds").value) || 0)) / 60
+  );
+  const regulationPeriods = $("league").value === "nba" ? 4 : 2;
+  const regulationElapsed = Math.min(period - 1, regulationPeriods) * periodLength()
+    + (period <= regulationPeriods ? length - remaining : 0);
+  if (period > regulationPeriods) {
+    return regulationPeriods * periodLength() + (period - regulationPeriods - 1) * 5 + 5 - remaining;
+  }
+  return regulationElapsed;
+}
+
+function remainingGameMinutes() {
+  const period = Number($("period").value);
+  const college = $("league").value === "college";
+  const regulationPeriods = college ? 2 : 4;
+  const length = period > regulationPeriods ? 5 : periodLength();
+  const remaining = Math.min(length,
+    Math.max(0, Number($("minutes").value) || 0) +
+    Math.min(59, Math.max(0, Number($("seconds").value) || 0)) / 60
+  );
+  return remaining + Math.max(0, regulationPeriods - period) * periodLength();
+}
+
+function calculate() {
+  const home = Math.max(0, Number($("homeScore").value) || 0);
+  const away = Math.max(0, Number($("awayScore").value) || 0);
+  const current = home + away;
+  const elapsed = elapsedGameMinutes();
+  const remaining = remainingGameMinutes();
+  const line = Number($("line").value);
+  const recent = Number($("recent").value);
+  const validRecent = $("recent").value.trim() !== "" &&
+    Number.isFinite(recent) && recent >= 0;
+
+  if (elapsed <= 0 || !Number.isFinite(line)) {
+    $("explanation").textContent = "Enter valid game time and betting line.";
+    return;
+  }
+
+  const currentPace = current / elapsed;
+  const recentRate = validRecent ? recent / 5 : currentPace;
+
+  // Weight the recent five-minute pace less heavily to reduce volatility.
+  const blendedPace = validRecent
+    ? currentPace * 0.70 + recentRate * 0.30
+    : currentPace;
+
+  const futurePoints = blendedPace * remaining;
+  const totalProjection = current + futurePoints;
+  const homeShare = current > 0 ? home / current : 0.5;
+  const homeFinal = home + futurePoints * homeShare;
+  const awayFinal = away + futurePoints * (1 - homeShare);
+  const difference = totalProjection - line;
+
+  $("projected").textContent = totalProjection.toFixed(1);
+  $("homeProjection").textContent = Math.round(homeFinal);
+  $("awayProjection").textContent = Math.round(awayFinal);
+  $("currentTotal").textContent = current;
+  $("remaining").textContent = futurePoints.toFixed(1);
+  $("pace").textContent = currentPace.toFixed(2);
+  $("recentPace").textContent = validRecent ? recentRate.toFixed(2) : "N/A";
+
+  $("direction").textContent = Math.abs(difference) < 0.5
+    ? "Projection is essentially ON the line"
+    : `${Math.abs(difference).toFixed(1)} points ${difference > 0 ? "ABOVE" : "BELOW"} the line`;
+
+  $("direction").className = Math.abs(difference) < 0.5
+    ? "neutral" : difference > 0 ? "positive" : "negative";
+
+  $("method").textContent = validRecent
+    ? "70% full-game pace + 30% recent pace"
+    : "Full-game scoring pace";
+
+  $("explanation").textContent =
+    `Current scoring pace: ${currentPace.toFixed(2)} points/minute. ` +
+    `Estimated remaining game time: ${remaining.toFixed(1)} minutes. ` +
+    `Projected combined total: ${totalProjection.toFixed(1)}.`;
+}
+
+async function loadGames() {
+  const league = $("league").value;
+  const sport = league === "nba" ? "nba" : "mens-college-basketball";
+  const url = `https://site.api.espn.com/apis/site/v2/sports/basketball/${sport}/scoreboard`;
+
+  $("apiStatus").textContent = "Loading scoreboard...";
+  $("loadGames").disabled = true;
+
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Scoreboard request failed.");
+    const data = await response.json();
+    gameList = data.events || [];
+    const select = $("games");
+    select.innerHTML = "";
+
+    if (!gameList.length) {
+      select.innerHTML = '<option value="">No games listed today</option>';
+      $("apiStatus").textContent = "No games returned. Try refreshing later or use manual entry.";
+      return;
+    }
+
+    gameList.forEach((game, index) => {
+      const competitors = game.competitions?.[0]?.competitors || [];
+      const home = competitors.find(c => c.homeAway === "home");
+      const away = competitors.find(c => c.homeAway === "away");
+      const label = `${away?.team?.displayName || "Away"} vs ${home?.team?.displayName || "Home"} — ${game.status?.type?.shortDetail || "Scheduled"}`;
+      const option = document.createElement("option");
+      option.value = index;
+      option.textContent = label;
+      select.appendChild(option);
+    });
+
+    $("apiStatus").textContent = `${gameList.length} games found. Select a game to load its information.`;
+    selectGame();
+  } catch (error) {
+    $("apiStatus").textContent =
+      "Automatic scores could not load. Your browser or the data provider may block this request. Manual entry remains available.";
+  } finally {
+    $("loadGames").disabled = false;
+  }
+}
+
+function selectGame() {
+  const game = gameList[Number($("games").value)];
+  if (!game) return;
+
+  const competitors = game.competitions?.[0]?.competitors || [];
+  const home = competitors.find(c => c.homeAway === "home");
+  const away = competitors.find(c => c.homeAway === "away");
+  if (!home || !away) return;
+
+  $("homeName").value = home.team?.displayName || "Home";
+  $("awayName").value = away.team?.displayName || "Away";
+  $("homeScore").value = home.score || 0;
+  $("awayScore").value = away.score || 0;
+
+  const state = game.status?.type?.state;
+  const period = Number(game.status?.period || 1);
+  const college = $("league").value === "college";
+  const maxPeriod = college ? 3 : 5;
+
+  $("period").value = Math.min(maxPeriod, Math.max(1, period));
+  const clock = game.status?.displayClock || "";
+  const match = clock.match(/(\d+):(\d+)/);
+  if (match) {
+    $("minutes").value = Number(match[1]);
+    $("seconds").value = Number(match[2]);
+  } else if (state === "pre") {
+    $("minutes").value = college ? 20 : 12;
+    $("seconds").value = 0;
+  } else {
+    $("minutes").value = 0;
+    $("seconds").value = 0;
+  }
+
+  calculate();
+  $("apiStatus").textContent = `${game.status?.type?.description || "Game"} • Score updated from scoreboard`;
+}
+
+function reset() {
+  $("league").value = "nba";
+  $("mode").value = "manual";
+  $("homeName").value = "Home";
+  $("awayName").value = "Away";
+  $("homeScore").value = 58;
+  $("awayScore").value = 54;
+  $("line").value = 224.5;
+  $("recent").value = "";
+  setupPeriods();
+  $("period").value = "4";
+  $("minutes").value = 8;
+  $("seconds").value = 0;
+  calculate();
+  updateMode();
+}
+
+function updateMode() {
+  $("autoArea").classList.toggle("hidden", $("mode").value !== "automatic");
+  if ($("mode").value === "automatic") loadGames();
+}
+
+$("league").addEventListener("change", () => {
+  setupPeriods();
+  if ($("mode").value === "automatic") loadGames();
+  calculate();
+});
+$("mode").addEventListener("change", updateMode);
+$("loadGames").addEventListener("click", loadGames);
+$("refresh").addEventListener("click", loadGames);
+$("games").addEventListener("change", selectGame);
+$("calculate").addEventListener("click", calculate);
+$("reset").addEventListener("click", reset);
+
+["homeScore","awayScore","period","minutes","seconds","line","recent"]
+.forEach(id => $(id).addEventListener("input", calculate));
+
+setupPeriods();
+reset();
+</script>
+</body>
+</html>
